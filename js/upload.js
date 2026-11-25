@@ -1,19 +1,7 @@
-/* ==========================================================================
-   js/upload.js — Ảnh sản phẩm và BỘ SƯU TẬP ẢNH THẬT theo màu / theo phiên bản
-   --------------------------------------------------------------------------
-   • Ảnh đại diện sản phẩm (product.image): một ảnh, dùng chung mọi biến thể.
-   • Ảnh thật theo màu (colors[].images) và theo phiên bản (configs[].images):
-     mỗi mục có NHIỀU ảnh, lưu thành mảng URL trong product.variants (jsonb).
-   • Khi chọn tệp, ảnh chỉ được đọc thành data URL trong bộ nhớ (bản nháp).
-     Việc tải lên Supabase Storage và ghi URL thật chỉ diễn ra khi bấm Lưu
-     sản phẩm — không có ảnh base64 nào được ghi vào cơ sở dữ liệu.
-   ========================================================================== */
-
 let pendingProductImage = '';
 let productImageLoading = false;
 let productImageVersion = 0;
 
-/* Bản nháp ảnh thật: { colors:{[slug]:[url]}, configs:{[slug]:[url]} } */
 let photoDraft = { colors: {}, configs: {} };
 let photoDraftBusy = false;
 
@@ -41,10 +29,70 @@ function showProductImagePreview() {
     : '<span>Chưa có ảnh — đang dùng emoji của sản phẩm</span>';
 }
 
-/* Đọc một tệp ảnh thành data URL (chỉ trong bộ nhớ, chưa tải lên) */
-function readPhotoFile(file) {
+const PHOTO_SOURCE_MAX_BYTES = 15 * 1024 * 1024;
+const PHOTO_MAX_EDGE = 1600;
+
+function photoLoadImage(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('image'));
+    image.src = src;
+  });
+}
+function photoCanvasBlob(canvas, type, quality) {
   return new Promise(resolve => {
-    if (!PHOTO_TYPES.includes(file.type) || file.size > PHOTO_MAX_BYTES) return resolve('');
+    try { canvas.toBlob(resolve, type, quality); } catch (_) { resolve(null); }
+  });
+}
+function photoBlobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('read'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function compressPhoto(file) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await photoLoadImage(objectUrl);
+    const w = image.naturalWidth, h = image.naturalHeight;
+    if (!w || !h) return '';
+    let scale = Math.min(1, PHOTO_MAX_EDGE / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    for (let round = 0; round < 5; round++) {
+      const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+      const draw = fill => {
+        canvas.width = cw; canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        if (fill) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch); }
+        ctx.drawImage(image, 0, 0, cw, ch);
+      };
+      for (const quality of [0.9, 0.8, 0.7, 0.6, 0.5]) {
+        draw(false);
+        let blob = await photoCanvasBlob(canvas, 'image/webp', quality);
+        if (!blob || blob.type !== 'image/webp') {
+          draw(true);
+          blob = await photoCanvasBlob(canvas, 'image/jpeg', quality);
+        }
+        if (blob && blob.size <= PHOTO_MAX_BYTES) return await photoBlobToDataUrl(blob);
+      }
+      scale *= 0.75;
+    }
+    return '';
+  } catch (_) {
+    return '';
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function readPhotoFile(file) {
+  if (!PHOTO_TYPES.includes(file.type) || file.size > PHOTO_SOURCE_MAX_BYTES) return Promise.resolve('');
+  if (file.size > PHOTO_MAX_BYTES) return compressPhoto(file);
+  return new Promise(resolve => {
     const reader = new FileReader();
     reader.onerror = () => resolve('');
     reader.onabort = () => resolve('');
@@ -62,7 +110,7 @@ function uploadProductImage(input) {
   const file = input.files?.[0];
   if (!file) return;
   if (!PHOTO_TYPES.includes(file.type)) { input.value = ''; return toast('Chỉ nhận PNG, JPEG hoặc WebP'); }
-  if (file.size > PHOTO_MAX_BYTES) { input.value = ''; return toast('Ảnh phải nhỏ hơn hoặc bằng 500 KB'); }
+  if (file.size > PHOTO_SOURCE_MAX_BYTES) { input.value = ''; return toast('Ảnh gốc tối đa 15 MB'); }
   const version = ++productImageVersion;
   setProductImageLoading(true);
   const fail = () => {
@@ -88,10 +136,6 @@ function clearProductImage() {
   if (input) input.value = '';
 }
 
-/* ---------------------------------------------------------------------------
-   Bộ sưu tập ảnh thật theo màu / theo phiên bản
-   --------------------------------------------------------------------------- */
-
 function photoDraftStore(kind) {
   return kind === 'color' ? photoDraft.colors : photoDraft.configs;
 }
@@ -107,8 +151,7 @@ function photoDraftTotal() {
   return sum(photoDraft.colors) + sum(photoDraft.configs);
 }
 
-/* Sản phẩm tạm dựng từ chính các ô đang nhập, để danh sách màu/phiên bản
-   trong trình sửa ảnh luôn khớp với tên, danh mục và giá hiện tại. */
+
 function photoDraftProduct() {
   const id = editingProduct || 0;
   const base = (typeof p === 'function' && p(id)) || {};
@@ -124,7 +167,7 @@ function photoDraftProduct() {
   };
 }
 
-/* Nạp bản nháp từ ảnh đã lưu của sản phẩm */
+
 function startPhotoDraft(x) {
   photoDraft = { colors: {}, configs: {} };
   photoDraftBusy = false;
@@ -184,7 +227,7 @@ function renderPhotoEditor() {
   ];
   box.innerHTML = `
     <div class="pe-head"><b>📸 Ảnh thật theo màu và theo phiên bản</b><span class="pe-total">${photoDraftTotal()} ảnh đang chọn</span></div>
-    <p class="image-help">Mỗi màu và mỗi phiên bản có thể có nhiều ảnh. Khách xem ảnh của đúng màu và đúng phiên bản trước, rồi chuyển tiếp bằng mũi tên ‹ › hoặc chấm tròn trong galerie. PNG/JPEG/WebP, tối đa 500 KB mỗi ảnh.</p>
+    <p class="image-help">Mỗi màu và mỗi phiên bản có thể có nhiều ảnh. Khách xem ảnh của đúng màu và đúng phiên bản trước, rồi chuyển tiếp bằng mũi tên ‹ › hoặc chấm tròn trong galerie. PNG/JPEG/WebP; ảnh lớn hơn 500 KB sẽ được tự động nén.</p>
     <div class="pe-group">
       <h5>🎨 Ảnh theo màu <small>(${variants.colors.length} màu)</small></h5>
       ${variants.colors.map(c => photoRow(c, 'color')).join('')}
@@ -206,13 +249,13 @@ async function addVariantPhotos(input, kind, key) {
   setPhotoDraftBusy(true);
   let added = 0, rejected = 0;
   for (const file of files.slice(0, room)) {
-    if (!PHOTO_TYPES.includes(file.type) || file.size > PHOTO_MAX_BYTES) { rejected++; continue; }
+    if (!PHOTO_TYPES.includes(file.type) || file.size > PHOTO_SOURCE_MAX_BYTES) { rejected++; continue; }
     const url = await readPhotoFile(file);
     if (url) { list.push(url); added++; } else rejected++;
   }
   setPhotoDraftBusy(false);
   renderPhotoEditor();
-  if (!added) return toast('Chỉ nhận PNG/JPEG/WebP tối đa 500 KB mỗi ảnh');
+  if (!added) return toast('Chỉ nhận ảnh PNG/JPEG/WebP (tối đa 15 MB mỗi ảnh)');
   toast(`Đã thêm ${added} ảnh${rejected ? ` · bỏ ${rejected} tệp không hợp lệ` : ''} — bấm Lưu để tải lên máy chủ`);
 }
 
@@ -234,7 +277,6 @@ function moveVariantPhoto(kind, key, index, dir) {
   renderPhotoEditor();
 }
 
-/* Số ảnh thật đã lưu của một sản phẩm (dùng cho danh sách quản trị) */
 function productPhotoCount(x) {
   if (!x || typeof productVariants !== 'function') return 0;
   const variants = productVariants(x);
@@ -244,15 +286,7 @@ function productPhotoCount(x) {
   return total;
 }
 
-/* ---------------------------------------------------------------------------
-   Ghi ảnh khi lưu: mọi ảnh data URL được tải lên Storage TRƯỚC, chỉ URL công
-   khai mới đi vào cơ sở dữ liệu.
 
-   Ảnh được ghi vào product.variants.photos (colors/configs → mảng URL) chứ
-   KHÔNG ghi lại colors[]/configs[]: hai mảng đó chứa giá, ghi lại sẽ làm đóng
-   băng bảng giá suy ra từ tên sản phẩm. Ảnh đã lưu trước đây trong
-   colors[].images / configs[].images / variants.shots được giữ nguyên.
-   --------------------------------------------------------------------------- */
 async function buildVariantsPayload(previous) {
   if (typeof productVariants !== 'function') return null;
   const raw = previous && previous.variants && typeof previous.variants === 'object' ? previous.variants : null;
@@ -276,8 +310,8 @@ async function buildVariantsPayload(previous) {
     return out;
   };
 
-  /* Chỉ những mục còn tồn tại trong bản nháp mới được ghi */
-  const photos = { colors: {}, configs: {} };
+
+     const photos = { colors: {}, configs: {} };
   for (const [key, list] of Object.entries(photoDraft.colors)) {
     const urls = await upload(list);
     if (urls.length) photos.colors[key] = urls;
