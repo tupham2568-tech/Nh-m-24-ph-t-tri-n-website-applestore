@@ -72,7 +72,6 @@ async function bootCloud(){
  bar.append(status,button);document.querySelector('nav').after(bar);
  bindModalBg();
  if(isAdminPage)renderAdmin();else{cart=loadCart();renderChips();renderGrid();updateBadge();updateAuthBtn();go('home')}
- /* Khuyến mãi đọc từ trình duyệt này (xem js/promotions.js) rồi mới vẽ dải ưu đãi */
  if(typeof loadPromotions==='function'&&typeof renderPromoStrip==='function'){loadPromotions();renderPromoStrip()}
  try{
   const cfg=window.APP_CONFIG||{};
@@ -87,8 +86,8 @@ async function bootCloud(){
   await loadIdentity();
   await refreshCloud();
   if(recoveryMode)showRecovery();
-  // Polling is deliberately used: no Realtime/publication setup is necessary.
-  refreshTimer=setInterval(()=>{if(!document.hidden&&!cloudBusy)syncSession().catch(()=>{})},Math.max(5000,Number(cfg.SYNC_INTERVAL_MS)||15000));
+
+    refreshTimer=setInterval(()=>{if(!document.hidden&&!cloudBusy)syncSession().catch(()=>{})},Math.max(5000,Number(cfg.SYNC_INTERVAL_MS)||15000));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!cloudBusy)syncSession().catch(()=>{})});
  }catch(e){cloudStatus('⚠ '+failMessage(e),true);toast(failMessage(e))}
 }
@@ -173,7 +172,6 @@ async function placeOrder(){
  if(!cart.length)return toast('Giỏ hàng trống');
  if(!checkoutRequest)checkoutRequest={items:cart.map(c=>({...c})),shipping,payment:payMethod,promo_code:appliedPromo?.code||'',request_key:crypto.randomUUID()};
  const orderedItems=cart.map(c=>{const x=p(c.id);return {name:x?x.name:'',emoji:x?x.emoji:'📦',qty:c.qty,price:linePrice(c),variant:lineVariantLabel(c)}});
- /* Tổng tiền dự phòng (máy chủ vẫn là nguồn xác nhận cuối cùng) */
  const previewTotals=recalcTotals(cart.reduce((s,c)=>s+linePrice(c)*c.qty,0));
  const orderedTotal=cart.reduce((s,c)=>s+linePrice(c)*c.qty,0)-previewTotals.disc+previewTotals.ship;
  const usedPromo=appliedPromo?appliedPromo.code:'';
@@ -182,8 +180,8 @@ async function placeOrder(){
   checkoutRequest=null;
   if(usedPromo&&typeof promoMarkUsed==='function')promoMarkUsed(usedPromo);
   cart=[];appliedPromo=null;promoInputDraft='';checkoutDraft={};
-  /* Ghi chú ban đầu của đơn: giữ thông tin giao hàng để quản trị xử lý */
-  if(typeof appendOrderHistory==='function'){
+
+    if(typeof appendOrderHistory==='function'){
    appendOrderHistory(o.id,{type:'created',text:'Khách đặt hàng · '+payMethodShort(payMethod)});
    if(shipping.note)setOrderMeta(o.id,{note:shipping.note});
   }
@@ -196,9 +194,18 @@ async function cancelOrder(id){await runCloud(()=>rpc('set_order_status',{order_
 async function setOrderStatus(id,s){await runCloud(()=>rpc('set_order_status',{order_id:id,new_status:s}),'Đã cập nhật trạng thái đơn hàng')}
 async function submitReview(pid){const rating=+$('rvStar').value,review_text=$('rvText').value.trim();await runCloud(async()=>{await rpc('submit_review',{pid,rating,review_text});closeModal();window.activeDetailId=pid},'Đã lưu đánh giá trên máy chủ');if(window.activeDetailId===pid)openDetail(pid)}
 if(typeof openDetail==='function'){const original=openDetail;openDetail=function(id){window.activeDetailId=id;return original(id)}}
+
+function dataUrlToBlob(dataUrl){
+ const m=/^data:([^;,]+)((?:;[^;,]+)*?)(;base64)?,([\s\S]*)$/.exec(String(dataUrl));
+ if(!m)throw new Error('Dữ liệu ảnh không hợp lệ');
+ const raw=m[3]?atob(m[4]):decodeURIComponent(m[4]);
+ const bytes=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ return new Blob([bytes],{type:m[1].toLowerCase()});
+}
 async function uploadImage(image){
  if(!String(image).startsWith('data:'))return image||'';
- const blob=await (await fetch(image)).blob();
+ const blob=dataUrlToBlob(image);
  if(!['image/png','image/jpeg','image/webp'].includes(blob.type)||blob.size>512000)throw new Error('Ảnh phải là PNG/JPEG/WebP, tối đa 500 KB');
  const path=crypto.randomUUID()+'.'+{ 'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[blob.type];
  await query(db.storage.from('product-images').upload(path,blob,{contentType:blob.type,upsert:false}));
@@ -214,7 +221,6 @@ async function saveProduct(){
  await runCloud(async()=>{
   data.image=await uploadImage(data.image);
   pendingProductImage=data.image;
-  /* Ảnh thật theo màu / theo phiên bản: tải lên Storage rồi ghi URL vào variants */
   const variants=await buildVariantsPayload(old);
   if(variants)data.variants=variants;
   await rpc('save_product',{d:data,expected_version:version});
