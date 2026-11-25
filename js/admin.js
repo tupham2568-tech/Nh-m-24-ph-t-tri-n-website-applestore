@@ -62,8 +62,7 @@ function productModal(id){
   editingProduct=id||null;
   editingVersion=id?p(id)?.version||1:0;
   const x=id?p(id):{name:'',cat:'iPhone',price:0,stock:0,emoji:'📦',desc:''};
-
-    startPhotoDraft(id?p(id):null);
+  startPhotoDraft(id?p(id):null);
   document.getElementById('modalBox').className='modal wide';
   document.getElementById('modalBox').innerHTML=`<h2 class="sec" style="font-size:22px">${id?'✏️ Sửa sản phẩm':'＋ Thêm sản phẩm'}</h2>
    <div class="field" style="margin-bottom:10px"><label>Tên sản phẩm</label><input id="fmName" value="${esc(x.name)}" oninput="syncPhotoEditor()"></div>
@@ -73,7 +72,7 @@ function productModal(id){
     <div class="field"><label>Giá (VND)</label><input id="fmPrice" type="number" value="${x.price}" oninput="syncPhotoEditor()"></div>
     <div class="field"><label>Tồn kho</label><input id="fmStock" type="number" value="${x.stock}"></div></div>
    <div class="field" style="margin-bottom:16px"><label>Mô tả</label><textarea id="fmDesc" rows="2">${esc(x.desc)}</textarea></div>
-   <div class="field product-image-field"><label for="productImageInput">📷 Ảnh đại diện sản phẩm</label><p class="image-help">Ảnh chung, dùng khi màu đang chọn chưa có ảnh riêng. Chọn PNG, JPEG hoặc WebP, tối đa 500 KB. Ảnh được tải lên Supabase Storage khi lưu sản phẩm.</p><input id="productImageInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadProductImage(this)"><div id="uploadPreview" class="upload-preview" aria-live="polite">${x.image?`<img src="${esc(x.image)}" alt="Ảnh sản phẩm">`:'<span>Chưa có ảnh — đang dùng emoji của sản phẩm</span>'}</div><button type="button" class="btn sm ghost" onclick="clearProductImage()">Bỏ ảnh</button></div>
+   <div class="field product-image-field"><label for="productImageInput">📷 Ảnh đại diện sản phẩm</label><p class="image-help">Ảnh chung, dùng khi màu đang chọn chưa có ảnh riêng. Chọn PNG, JPEG hoặc WebP (ảnh lớn hơn 500 KB sẽ được tự động nén). Ảnh được tải lên Supabase Storage khi lưu sản phẩm.</p><input id="productImageInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadProductImage(this)"><div id="uploadPreview" class="upload-preview" aria-live="polite">${x.image?`<img src="${esc(x.image)}" alt="Ảnh sản phẩm">`:'<span>Chưa có ảnh — đang dùng emoji của sản phẩm</span>'}</div><button type="button" class="btn sm ghost" onclick="clearProductImage()">Bỏ ảnh</button></div>
    <div class="photo-editor" id="photoEditor"></div>
    <button class="btn" style="width:100%" id="saveProductBtn" onclick="saveProduct()">${id?'Lưu thay đổi':'Thêm sản phẩm'}</button>
    ${id?`<button class="btn danger" style="width:100%;margin-top:10px" onclick="deleteProduct(${id})">Xóa sản phẩm</button>`:''}`;
@@ -81,13 +80,10 @@ function productModal(id){
   document.getElementById('modalBg').classList.add('open');
 }
 
-
 function syncPhotoEditor(){
  const box=document.getElementById('photoEditor');
  if(box)renderPhotoEditor();
 }
-
-
 
 const ORDER_STATUS_TONE = {
   'Đặt hàng':'moi','Đã xác nhận':'xacnhan','Đang giao':'giao','Hoàn thành':'hoanthanh','Đã hủy':'huy'
@@ -143,9 +139,7 @@ function renderOrdersAdmin(box){
    </div>`;
 }
 
-
 const PAY_STATUS_KEYS = ['pending', 'cod', 'paid', 'failed', 'refunded', 'cancelled'];
-
 
 function nextOrderStatus(current) {
   const i = ORDER_FLOW.indexOf(current);
@@ -209,8 +203,7 @@ async function adminSaveOrderStatus(id) {
   const payNext = document.getElementById('osPay').value;
   const note = document.getElementById('osNote').value.trim().slice(0, 500);
 
-
-    const prevPay = orderPayStatus(o);
+  const prevPay = orderPayStatus(o);
   setOrderMeta(o.id, {note, payStatus: payNext});
   if (payNext !== prevPay) {
     appendOrderHistory(o.id, {type: 'pay', text: `Thanh toán: ${PAY_STATUS[prevPay].label} → ${PAY_STATUS[payNext].label}`});
@@ -259,4 +252,3 @@ async function orderAdvance(id) {
 function renderAdminLogin(){
  document.getElementById('adminLoginBox').innerHTML=`<div class="panel admin-login-card"><h1>Đăng nhập quản trị</h1><p>Tài khoản khách hàng không dùng tại khu vực này.</p><form onsubmit="event.preventDefault();adminLogin()"><div class="field"><label for="adEmail">Email quản trị</label><input id="adEmail" type="email" autocomplete="username" required></div><div class="field"><label for="adPass">Mật khẩu</label><input id="adPass" type="password" autocomplete="current-password" required></div><button class="btn" type="submit">Đăng nhập quản trị</button></form><p class="demo-note">Dùng tài khoản đã được cấp quyền quản trị trên máy chủ.</p><a href="index.html">← Về trang khách hàng</a></div>`;
 }
-
