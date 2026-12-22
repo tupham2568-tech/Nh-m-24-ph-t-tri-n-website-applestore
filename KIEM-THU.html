@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm thử kỹ thuật — Apple Store VN</title>
+<style>
+ body{font:16px/1.65 system-ui,-apple-system,sans-serif;color:#1d2939;background:#f4f7fb;margin:0;padding:24px}
+ main{max-width:1000px;margin:0 auto;background:#fff;padding:34px;border-radius:18px}
+ h1{font-size:30px;color:#0c4d82;line-height:1.25}
+ h2{font-size:20px;color:#134879;margin-top:34px;border-bottom:1px solid #e2eaf3;padding-bottom:8px}
+ h3{font-size:16px;color:#134879;margin-top:22px}
+ table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+ td,th{border:1px solid #dbe2ec;padding:9px 11px;text-align:left;vertical-align:top}
+ th{background:#edf4fc}
+ a{color:#0067bc}
+ code{background:#edf2f7;padding:2px 5px;border-radius:5px;font-size:13.5px;word-break:break-word}
+ .box{padding:16px 20px;border-radius:12px;background:#eaf5ff;margin:22px 0}
+ .box.good{background:#eafaf1;border:1px solid #bfe8d0}
+ .box.warn{background:#fff4dc;border:1px solid #f0dcae}
+ .ok{color:#137543;font-weight:700}
+ .no{color:#b42318;font-weight:700}
+ .badge{display:inline-block;background:#137543;color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+ .badge.warnb{background:#b45309}
+ ul{margin:8px 0 8px 22px;padding:0}
+ li{margin:5px 0}
+ footer{border-top:1px solid #dbe2ec;margin-top:34px;padding-top:16px;color:#576579;font-size:14px}
+ @media(max-width:650px){body{padding:0}main{padding:18px;border-radius:0}h1{font-size:24px}table{font-size:12.5px}td,th{padding:7px}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Kiểm thử kỹ thuật — Apple Store VN</h1>
+<p>Báo cáo này ghi lại kết quả chạy thật trên trình duyệt Chromium của <b>bộ mã nguồn hiện tại</b>. Khác với bản báo cáo trước (chỉ mô tả kịch bản dự kiến), mọi phép thử dưới đây được thực thi và có thể chạy lại bất cứ lúc nào.</p>
+
+<div class="box good">
+ <span class="badge">124/124 phép thử đạt</span>
+ <p style="margin:10px 0 0">Không còn lỗi đang mở. Ba lỗi thật đã được tìm thấy và sửa trong mã nguồn gốc (xem mục 3).</p>
+</div>
+
+<h2>1. Cách chạy lại</h2>
+<p>Hai trang kiểm thử nằm trong thư mục <code>tests/</code> và chạy được offline, không cần mạng, không đụng dữ liệu thật trên Supabase:</p>
+<table>
+ <tr><th>Tệp</th><th>Phạm vi</th><th>Số phép thử</th><th>Kết quả</th></tr>
+ <tr><td><a href="tests/audit-shop.html">tests/audit-shop.html</a></td><td>Khu vực khách hàng: biến thể, danh mục, trang chi tiết, giỏ hàng, thanh toán, khuyến mãi, đơn hàng, an toàn hiển thị</td><td>69</td><td class="ok">69 / 69 đạt</td></tr>
+ <tr><td><a href="tests/audit-admin.html">tests/audit-admin.html</a></td><td>Trang quản trị: đăng nhập, báo cáo, sản phẩm & ảnh biến thể, đơn hàng, khuyến mãi, khách hàng, dữ liệu/đồng bộ</td><td>55</td><td class="ok">55 / 55 đạt</td></tr>
+</table>
+<p>Mỗi trang in ra bảng kết quả và ghi từng dòng vào Console của trình duyệt dưới dạng <code>#PASS|tên phép thử</code> hoặc <code>#FAIL|tên phép thử :: lý do</code>. Mở DevTools → Console để xem chi tiết.</p>
+
+<h2>2. Kết quả theo nhóm</h2>
+
+<h3>Khu vực khách hàng — 69 phép thử</h3>
+<table>
+ <tr><th>Nhóm</th><th>Đã kiểm tra</th><th>Kết quả</th></tr>
+ <tr><td>Biến thể &amp; giá</td><td>Giá gốc theo đúng dung lượng ghi trong tên; cộng/trừ giá khi đổi phiên bản và màu; bảng giá quản trị ghi đè; ưu tiên ảnh thật theo màu; SVG dự phòng</td><td class="ok">8/8</td></tr>
+ <tr><td>Danh mục &amp; trang chi tiết</td><td>Ẩn sản phẩm, tìm kiếm, lọc danh mục, sắp xếp giá, trạng thái rỗng, chip danh mục, nội dung trang chi tiết, chặn sản phẩm đã ẩn, giữ số lượng khi đổi màu, deep link</td><td class="ok">10/10</td></tr>
+ <tr><td>Giỏ hàng</td><td>Thêm và đếm badge, kẹp theo tồn kho, chặn hàng hết/đã ẩn, tạm tính và phí ship, giảm về 0 thì xóa, xóa đúng dòng, lưu giỏ khách</td><td class="ok">8/8</td></tr>
+ <tr><td>Thanh toán &amp; khuyến mãi</td><td>Bắt buộc đăng nhập, đủ phương thức, đơn tối thiểu, giảm %, miễn ship, mã hết hạn/tạm dừng/hết lượt, giảm tối đa, phạm vi ngành hàng, áp mã và tính lại tổng, gợi ý mã tốt nhất, chặn SĐT sai</td><td class="ok">14/14</td></tr>
+ <tr><td>Đơn hàng &amp; trạng thái thanh toán</td><td>Chỉ thấy đơn của mình, đúng phương thức và trạng thái thanh toán, đơn hủy, quyền hủy, màn hình kết quả thanh toán, nội dung chuyển khoản, tương thích trường cũ</td><td class="ok">13/13</td></tr>
+ <tr><td>An toàn hiển thị</td><td>Chặn chèn thẻ HTML, lọc URL ảnh, thoát ký tự tên sản phẩm, lớp trạng thái, định dạng tiền, điều hướng khung nhìn, form đăng nhập/đăng ký, cập nhật tài khoản</td><td class="ok">10/10</td></tr>
+ <tr><td>Phủ CSS</td><td>Mọi lớp do JS sinh ra đều có kiểu trong <code>css/style.css</code></td><td class="ok">4/4</td></tr>
+</table>
+
+<h3>Trang quản trị — 55 phép thử</h3>
+<table>
+ <tr><th>Nhóm</th><th>Đã kiểm tra</th><th>Kết quả</th></tr>
+ <tr><td>Đăng nhập &amp; phân quyền</td><td>Form đăng nhập quản trị, ẩn/hiện đúng khung, tên admin, tài khoản khách bị chặn khỏi bảng quản trị</td><td class="ok">5/5</td></tr>
+ <tr><td>Báo cáo</td><td>Doanh thu loại đơn hủy, số đơn, số khách, số chờ xác minh, biểu đồ tồn kho không sinh NaN</td><td class="ok">4/4</td></tr>
+ <tr><td>Sản phẩm &amp; ảnh biến thể</td><td>Danh sách đủ sản phẩm, trạng thái ẩn/bán, form thêm/sửa, trình sửa ảnh theo màu và phiên bản, đếm ảnh đã lưu, thêm/xóa/đổi thứ tự ảnh</td><td class="ok">9/9</td></tr>
+ <tr><td>Đơn hàng</td><td>Danh sách, bộ lọc trạng thái và số đếm, ô chọn thanh toán, đơn chuyển khoản hiện «Chờ xác minh», vòng đời bước tiếp, modal trạng thái, lưu thanh toán, lịch sử xử lý</td><td class="ok">11/11</td></tr>
+ <tr><td>Khuyến mãi</td><td>Thống kê, form tạo/sửa, mẫu nhanh, chặn mã sai/trùng/ngày ngược/% ngoài 1–100, tạo và lưu, nhân bản, tạm dừng/chạy lại, xóa, phân loại trạng thái theo thời gian</td><td class="ok">13/13</td></tr>
+ <tr><td>Khách hàng &amp; dữ liệu</td><td>Tách khách khỏi admin, số đơn và chi tiêu, bảng dữ liệu/đồng bộ, snapshot xuất dữ liệu cũ</td><td class="ok">4/4</td></tr>
+ <tr><td>Phủ CSS</td><td>Khung quản trị, bảng đơn hàng, trình sửa ảnh, thẻ khuyến mãi</td><td class="ok">4/4</td></tr>
+ <tr><td>Không lỗi tham chiếu</td><td>Cả 6 tab vẽ được, đủ hàm bắt buộc, không khai báo trùng biến toàn cục</td><td class="ok">3/3</td></tr>
+</table>
+
+<h2>3. Lỗi thật đã tìm thấy và đã sửa</h2>
+
+<div class="box warn">
+<h3 style="margin-top:0">① Đơn chuyển khoản bị hiển thị thành «thanh toán khi nhận hàng»</h3>
+<p><b>Triệu chứng:</b> một đơn khách chọn chuyển khoản ngân hàng / ví / thẻ lại hiện nhãn <code>💵 COD</code> và trạng thái «Thanh toán khi nhận hàng» trong trang khách hàng và trang quản trị, thay vì «Chờ xác minh». Quản trị viên vì thế dễ bỏ sót đơn cần đối chiếu tiền.</p>
+<p><b>Nguyên nhân:</b> hàm RPC <code>place_order</code> ghi phương thức thanh toán vào cột <code>payment</code>, nhưng các chỗ hiển thị lại đọc trường <code>o.pay</code> — không tồn tại, nên rơi về giá trị mặc định <code>COD</code>.</p>
+<p><b>Đã sửa:</b> thêm hàm <code>orderPayMethod(o)</code> trong <code>js/order-meta.js</code> đọc <code>payment</code> và vẫn chấp nhận <code>pay</code> của bản ghi cũ. Áp dụng ở <code>orderPayStatus</code>, <code>orderCard</code> (<code>js/shop.js</code>) và hai chỗ trong <code>js/admin.js</code>. Có thêm <code>orderPayLabel/orderPayShort</code> để không lặp lại lỗi này.</p>
+</div>
+
+<div class="box warn">
+<h3 style="margin-top:0">② Ảnh thật theo màu / phiên bản không hiện với nhãn tiếng Việt</h3>
+<p><b>Triệu chứng:</b> quản trị tải ảnh cho màu «Đen», «Xám Không Gian», «Titan Đen»… nhưng ảnh không xuất hiện trên thẻ sản phẩm và trang chi tiết; chỉ màu không dấu mới hoạt động.</p>
+<p><b>Nguyên nhân:</b> hàm <code>pdpSlug()</code> xoá ký tự có dấu <em>sau khi</em> đã lọc bỏ chữ <code>đ</code>, nên <code>"Titan Đen"</code> thành <code>titan-en</code>, còn <code>"Xám Không Gian"</code> thành <code>x-m-kh-ng-gian</code> — không bao giờ khớp khoá chuẩn <code>titan-den</code> / <code>xam-khong-gian</code> của bảng màu.</p>
+<p><b>Đã sửa:</b> chuẩn hoá Unicode NFD, bỏ dấu, rồi đổi <code>đ→d</code> trước khi tạo slug. Thêm <code>pdpSlugLegacy()</code> và <code>pdpPhotoGet()</code> để <b>đọc lại được ảnh đã lưu dưới khoá cũ</b> — không làm mất ảnh của sản phẩm đang có dữ liệu. <code>pdpGallery</code> cũng so khớp cả khoá mới và khoá cũ cho danh sách <code>shots</code>.</p>
+</div>
+
+<div class="box warn">
+<h3 style="margin-top:0">③ Thiếu CSS cho thanh lọc khuyến mãi</h3>
+<p><b>Triệu chứng:</b> hàng nút lọc trong tab 🎁 Khuyến mãi dính vào nhau, không xuống dòng đúng trên màn hình hẹp.</p>
+<p><b>Đã sửa:</b> bổ sung <code>.promo-filters</code> (và kiểu số đếm bên trong) vào <code>css/style.css</code>, đối xứng với <code>.ord-filters</code> đã có.</p>
+</div>
+
+<h2>4. Đã kiểm tra bằng mắt trên trình duyệt thật</h2>
+<table>
+ <tr><th>Trang</th><th>Khung nhìn</th><th>Kết quả</th></tr>
+ <tr><td>index.html</td><td>Desktop 1280px</td><td class="ok">Lưới 4 cột, dải khuyến mãi đúng, không có mã nguồn lộ, không ảnh vỡ</td></tr>
+ <tr><td>index.html</td><td>Mobile 390px</td><td class="ok">Một cột, không tràn ngang, thanh điều hướng dùng được</td></tr>
+ <tr><td>admin.html</td><td>Desktop 1280px</td><td class="ok">Thẻ đăng nhập quản trị căn giữa, đủ trường, thanh trạng thái kết nối hiện</td></tr>
+ <tr><td>admin.html</td><td>Mobile 390px</td><td class="ok">Form vừa khung, ô nhập và nút full-width</td></tr>
+</table>
+<p>Console của cả hai trang không có lỗi JavaScript khi tải. Trang kết nối được tới dự án Supabase đã cấu hình và tự đồng bộ theo chu kỳ 15 giây.</p>
+
+<h2>5. Phạm vi chưa thể xác minh trong môi trường này</h2>
+<div class="box">
+<p>Bộ kiểm thử chạy <b>offline với dữ liệu mẫu</b> và gọi thẳng các hàm giao diện. Vì vậy các điểm sau <b>chưa</b> được chứng minh ở đây:</p>
+<ul>
+ <li>Đăng nhập, đăng ký và gửi email xác nhận thật qua Supabase Auth.</li>
+ <li>Ghi/đọc dữ liệu thật trên PostgreSQL, hành vi RLS và các hàm RPC (<code>place_order</code>, <code>save_product</code>, <code>set_order_status</code>…).</li>
+ <li>Tải ảnh thật lên Supabase Storage và quyền truy cập bucket.</li>
+ <li>Hành vi trên domain đã triển khai (Netlify) và trên nhiều thiết bị cùng lúc.</li>
+</ul>
+<p style="margin-bottom:0">Đây không phải kiểm toán bảo mật. Trước khi bán thật vẫn cần: rà soát RLS trên dự án Supabase của bạn, bật CAPTCHA/giới hạn tần suất, bật MFA cho quản trị, cấu hình SMTP riêng, và thay thông tin ngân hàng mẫu trong <code>js/data.js</code>.</p>
+</div>
+
+<h2>6. Cấu hình cần thay trước khi vận hành thật</h2>
+<table>
+ <tr><th>Vị trí</th><th>Nội dung</th></tr>
+ <tr><td><code>js/data.js</code> → <code>STORE_BANK</code></td><td>Đang là giá trị mẫu <code>TÊN NGÂN HÀNG (cập nhật trong js/data.js)</code> / <code>0000000000</code>. Phải thay bằng tài khoản thật thì khách mới chuyển khoản đúng.</td></tr>
+ <tr><td><code>js/data.js</code> → <code>PRODUCTS</code></td><td>Giá và thông số là dữ liệu tham khảo, cần đối chiếu lại trước khi bán.</td></tr>
+ <tr><td>Supabase → Authentication → URL Configuration</td><td>Đặt Site URL và Redirect URLs đúng domain đang dùng, nếu không link xác nhận email sẽ trỏ sai.</td></tr>
+ <tr><td><code>database/03-grant-admin.sql</code></td><td>Chạy với email quản trị thật để cấp quyền, nếu chưa làm.</td></tr>
+</table>
+
+<footer>
+ Báo cáo được tạo bằng cách chạy <code>tests/audit-shop.html</code> và <code>tests/audit-admin.html</code> trong Chromium headless. Có thể chạy lại bất cứ lúc nào để kiểm tra hồi quy sau khi sửa mã.
+</footer>
+
+</main>
+</body>
+</html>
